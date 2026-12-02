@@ -23,7 +23,7 @@ with `condition=obs-own`, `obs-data`, `obs-verbal`, `int-own`, `int-data` or `in
 Each batch publishes six new studies, one per group with equal places, at the same time, so the groups stay equal and
 every row records its batch; exclude participants of all earlier studies in each new one. Give the six studies the same
 title, description, payment and time estimate, and enter the same completion code in each.
-A link without a valid condition shows a "cannot start" page.
+A link without a valid condition or without a batch shows a "cannot start" page.
 
 The group texts are in `trials/conditions.csv` and the patches in `trials/patches.csv`;
 the cross-tables are counted from the patches.

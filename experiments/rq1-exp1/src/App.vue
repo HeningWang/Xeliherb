@@ -1,6 +1,6 @@
 <template>
   <Experiment title="Colonists of Xelifan-3">
-    <!-- A study link without a valid ?condition= never starts the study (see README). -->
+    <!-- A study link without a valid ?condition= or without &batch= never starts the study (see README). -->
     <Screen v-if="!condition" title="This study cannot start">
       <p>The study link is incomplete. Please return the study on Prolific and contact
         <a :href="'mailto:' + $magpie.contactEmail">{{ $magpie.contactEmail }}</a>;
@@ -152,7 +152,8 @@ export default {
   components: { Evidence, LowPatches, PatchCard, RaloIcon, Rating, XeliIcon },
   data() {
     return {
-      condition: conditions.find((c) => c.condition === requested) || null,
+      // Both the group and the batch must be in the link; the analysis keeps only rows with a batch.
+      condition: (BATCH && conditions.find((c) => c.condition === requested)) || null,
       harvestOrder: _.shuffle(patches), // the order of the patch table, gathered or reported
       COMPREHENSION_ANSWER,
       comprehensionOrder: _.shuffle(COMPREHENSION_OPTIONS),
