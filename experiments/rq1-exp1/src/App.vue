@@ -125,8 +125,10 @@
           </p>
           <p>Please do not tell others what the study is about, because they may still take part.</p>
         </details>
-        <p>Your completion code is <strong>{{ completionCode }}</strong>. After you click the button, your answers are
-          saved and you are returned to Prolific automatically.</p>
+        <p>Your completion code is <strong>{{ completionCode }}</strong>.</p>
+        <p class="upload-note">When you click the button, your answers are uploaded. Please stay on the page until it
+          says that your answers have been saved; you are then returned to Prolific automatically. Do not close this
+          window before then.</p>
         <button @click="finish">Finish and return to Prolific</button>
       </Screen>
 
@@ -157,6 +159,15 @@ const COMPREHENSION_ANSWER = 'Xeliherb';
 const COMPREHENSION_OPTIONS = ['Xeliherb', 'Ralocrop', 'Neither of them'];
 const GATHER_PAUSE_MS = 500; // the gathering button stays inactive this long after each click
 const POLICY_OPTIONS = ['Both xeliherb and ralocrop', 'Only xeliherb'];
+// Texts of magpie's upload screen, which by default does not ask participants to stay until the upload is confirmed.
+const UPLOAD_MESSAGES = {
+  screens: {
+    SubmitResultsScreen: {
+      waiting: 'Your answers are being uploaded. Please wait and do not close this window.',
+      done: 'Your answers have been saved. Thank you! You are now returned to Prolific.'
+    }
+  }
+};
 // Records in the browser that this Prolific ID has finished, so that the study does not start again.
 const DONE_KEY = 'xeliherb-rq1-exp1-finished';
 const PARTICIPANT = params.get('PROLIFIC_PID') || 'no-pid';
@@ -199,6 +210,9 @@ export default {
       gathering: false,
       screenStart: Date.now()
     };
+  },
+  created() {
+    this.$i18n.mergeLocaleMessage('en', UPLOAD_MESSAGES);
   },
   computed: {
     completionUrl() {
@@ -277,6 +291,7 @@ html, body { background: #fff; color: var(--ink); } /* a light page whatever the
 .report.note { max-width: 560px; margin-left: auto; margin-right: auto; }
 .report.note .table-block { margin: 4px 0; }
 .sentence { font-size: 17px; margin: 6px 0; }
+.upload-note { font-weight: 700; }
 
 .table-block { margin: 16px auto; max-width: 520px; }
 .table-block h4 { margin: 0 0 6px; }
