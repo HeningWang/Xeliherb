@@ -24,11 +24,14 @@ Each batch publishes six new studies, one per group with equal places, at the sa
 every row records its batch; exclude participants of all earlier studies in each new one. Give the six studies the same
 title, description, payment and time estimate, and enter the same completion code in each.
 A link without a valid condition or without a batch shows a "cannot start" page.
-The final screen shows the completion code before the data are submitted, and the browser remembers that the
+The browser remembers that the
 Prolific ID has finished: opening the study link again (for example with the back button after the return to
 Prolific) shows the completion code instead of starting the study a second time. Added before batch 2; in batch 1,
 five participants started a second run in this way, and their repeats are excluded by the first-submission rule.
-The materials and `design_version` (v9) are unchanged.
+Before batch 3, the completion code moved to the upload screen and appears only after the data are saved, and the
+browser marks the Prolific ID as finished only then: in batch 2, two participants entered the code on Prolific but
+their data never arrived, most likely because they closed the window during the upload. The materials and
+`design_version` (v9) are unchanged.
 
 The group texts are in `trials/conditions.csv` and the patches in `trials/patches.csv`;
 the cross-tables are counted from the patches.

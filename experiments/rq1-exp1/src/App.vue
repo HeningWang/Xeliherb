@@ -125,14 +125,14 @@
           </p>
           <p>Please do not tell others what the study is about, because they may still take part.</p>
         </details>
-        <p>Your completion code is <strong>{{ completionCode }}</strong>.</p>
         <p class="upload-note">When you click the button, your answers are uploaded. Please stay on the page until it
-          says that your answers have been saved; you are then returned to Prolific automatically. Do not close this
-          window before then.</p>
+          says that your answers have been saved; it then shows your completion code and returns you to Prolific
+          automatically. Do not close this window before then.</p>
         <button @click="finish">Finish and return to Prolific</button>
       </Screen>
 
-      <!-- Screen 6. Upload: magpie's SubmitResultsScreen with texts that ask participants to wait -->
+      <!-- Screen 6. Upload: magpie's SubmitResultsScreen with texts that ask participants to wait. The completion
+           code appears only after the upload has succeeded. -->
       <DebugResultsScreen v-if="$magpie.debug" />
       <Screen v-else title="Saving your answers">
         <Slide>
@@ -140,10 +140,12 @@
           <Wait :time="0" @done="submitResults" />
         </Slide>
         <Slide>
-          <p v-if="!submitError">
-            Your answers have been saved. Thank you! You are now returned to Prolific.
+          <div v-if="!submitError">
+            <p>Your answers have been saved. Thank you! You are now returned to Prolific.</p>
+            <p>Your completion code is <strong>{{ completionCode }}</strong>. If you are not returned
+              automatically, <a :href="completionUrl">click here to return to Prolific</a>.</p>
             <Wait :time="3000" @done="returnToProlific" />
-          </p>
+          </div>
           <div v-else>
             <p>There was a problem uploading your answers. Please do not close this window, and contact
               <a :href="'mailto:' + $magpie.contactEmail">{{ $magpie.contactEmail }}</a>
@@ -246,6 +248,7 @@ export default {
     async submitResults() { // as in magpie's SubmitResultsScreen
       try {
         await this.$magpie.submit();
+        writeFinished(); // only a saved submission blocks a restart and shows the code on return
       } catch (err) {
         console.error('Submission failed:', err);
         this.submitError = err.message;
@@ -256,7 +259,6 @@ export default {
       if (this.$magpie.mode === 'prolific') window.location = this.completionUrl;
     },
     finish() {
-      writeFinished();
       this.$magpie.nextScreen();
     },
     answerComprehension(answer) {
