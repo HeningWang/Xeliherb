@@ -1,7 +1,15 @@
 <template>
   <Experiment title="Colonists of Xelifan-3">
     <!-- A study link without a valid ?condition= or without &batch= never starts the study (see README). -->
-    <Screen v-if="!condition" title="This study cannot start">
+    <!-- A participant who has finished and opens the study link again (for example with the back button) does
+         not start a second time; the completion code returns them to Prolific. -->
+    <Screen v-if="alreadyDone" title="You have already completed this study">
+      <p>Thank you, your answers have been recorded. Please do not take part a second time.</p>
+      <p>Your completion code is <strong>{{ completionCode }}</strong>.
+        <a :href="completionUrl">Return to Prolific</a></p>
+    </Screen>
+
+    <Screen v-else-if="!condition" title="This study cannot start">
       <p>The study link is incomplete. Please return the study on Prolific and contact
         <a :href="'mailto:' + $magpie.contactEmail">{{ $magpie.contactEmail }}</a>;
         you will not be penalised.</p>
@@ -117,7 +125,9 @@
           </p>
           <p>Please do not tell others what the study is about, because they may still take part.</p>
         </details>
-        <button @click="$magpie.nextScreen()">Finish and return to Prolific</button>
+        <p>Your completion code is <strong>{{ completionCode }}</strong>. After you click the button, your answers are
+          saved and you are returned to Prolific automatically.</p>
+        <button @click="finish">Finish and return to Prolific</button>
       </Screen>
 
       <SubmitResultsScreen />
@@ -129,6 +139,7 @@
 import _ from 'lodash';
 import conditions from '../trials/conditions.csv';
 import patches from '../trials/patches.csv';
+import magpieConfig from './magpie.config.js';
 import Evidence from './components/Evidence.vue';
 import LowPatches from './components/LowPatches.vue';
 import PatchCard from './components/PatchCard.vue';
@@ -146,6 +157,26 @@ const COMPREHENSION_ANSWER = 'Xeliherb';
 const COMPREHENSION_OPTIONS = ['Xeliherb', 'Ralocrop', 'Neither of them'];
 const GATHER_PAUSE_MS = 500; // the gathering button stays inactive this long after each click
 const POLICY_OPTIONS = ['Both xeliherb and ralocrop', 'Only xeliherb'];
+// Records in the browser that this Prolific ID has finished, so that the study does not start again.
+const DONE_KEY = 'xeliherb-rq1-exp1-finished';
+const PARTICIPANT = params.get('PROLIFIC_PID') || 'no-pid';
+
+function readFinished() {
+  try {
+    return window.localStorage.getItem(DONE_KEY) === PARTICIPANT;
+  } catch (err) { // storage can be unavailable, for example in private windows
+    console.warn('Could not read local storage:', err);
+    return false;
+  }
+}
+
+function writeFinished() {
+  try {
+    window.localStorage.setItem(DONE_KEY, PARTICIPANT);
+  } catch (err) {
+    console.warn('Could not write local storage:', err);
+  }
+}
 
 export default {
   name: 'App',
@@ -154,6 +185,7 @@ export default {
     return {
       // Both the group and the batch must be in the link; the analysis keeps only rows with a batch.
       condition: (BATCH && conditions.find((c) => c.condition === requested)) || null,
+      alreadyDone: readFinished(),
       harvestOrder: _.shuffle(patches), // the order of the patch table, gathered or reported
       COMPREHENSION_ANSWER,
       comprehensionOrder: _.shuffle(COMPREHENSION_OPTIONS),
@@ -169,6 +201,12 @@ export default {
     };
   },
   computed: {
+    completionUrl() {
+      return magpieConfig.completionUrl;
+    },
+    completionCode() {
+      return new URL(magpieConfig.completionUrl).searchParams.get('cc');
+    },
     showsPatches() { // the verbal-report groups learn nothing about the kind of patches
       return this.condition.vehicle !== 'verbal';
     },
@@ -183,6 +221,10 @@ export default {
     }
   },
   methods: {
+    finish() {
+      writeFinished();
+      this.$magpie.nextScreen();
+    },
     answerComprehension(answer) {
       if (this.comprehensionFirst === null) this.comprehensionFirst = answer;
       if (answer !== COMPREHENSION_ANSWER) this.comprehensionErrors += 1;
