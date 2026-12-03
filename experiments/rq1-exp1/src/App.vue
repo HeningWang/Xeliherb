@@ -132,7 +132,26 @@
         <button @click="finish">Finish and return to Prolific</button>
       </Screen>
 
-      <SubmitResultsScreen />
+      <!-- Screen 6. Upload: magpie's SubmitResultsScreen with texts that ask participants to wait -->
+      <DebugResultsScreen v-if="$magpie.debug" />
+      <Screen v-else title="Saving your answers">
+        <Slide>
+          <p>Your answers are being uploaded. Please wait and do not close this window.</p>
+          <Wait :time="0" @done="submitResults" />
+        </Slide>
+        <Slide>
+          <p v-if="!submitError">
+            Your answers have been saved. Thank you! You are now returned to Prolific.
+            <Wait :time="3000" @done="returnToProlific" />
+          </p>
+          <div v-else>
+            <p>There was a problem uploading your answers. Please do not close this window, and contact
+              <a :href="'mailto:' + $magpie.contactEmail">{{ $magpie.contactEmail }}</a>
+              with your Prolific ID and the message below.</p>
+            <p v-text="submitError" />
+          </div>
+        </Slide>
+      </Screen>
     </template>
   </Experiment>
 </template>
@@ -159,15 +178,6 @@ const COMPREHENSION_ANSWER = 'Xeliherb';
 const COMPREHENSION_OPTIONS = ['Xeliherb', 'Ralocrop', 'Neither of them'];
 const GATHER_PAUSE_MS = 500; // the gathering button stays inactive this long after each click
 const POLICY_OPTIONS = ['Both xeliherb and ralocrop', 'Only xeliherb'];
-// Texts of magpie's upload screen, which by default does not ask participants to stay until the upload is confirmed.
-const UPLOAD_MESSAGES = {
-  screens: {
-    SubmitResultsScreen: {
-      waiting: 'Your answers are being uploaded. Please wait and do not close this window.',
-      done: 'Your answers have been saved. Thank you! You are now returned to Prolific.'
-    }
-  }
-};
 // Records in the browser that this Prolific ID has finished, so that the study does not start again.
 const DONE_KEY = 'xeliherb-rq1-exp1-finished';
 const PARTICIPANT = params.get('PROLIFIC_PID') || 'no-pid';
@@ -208,11 +218,9 @@ export default {
       shown: 0,
       revealMs: [],
       gathering: false,
-      screenStart: Date.now()
+      screenStart: Date.now(),
+      submitError: null
     };
-  },
-  created() {
-    this.$i18n.mergeLocaleMessage('en', UPLOAD_MESSAGES);
   },
   computed: {
     completionUrl() {
@@ -235,6 +243,18 @@ export default {
     }
   },
   methods: {
+    async submitResults() { // as in magpie's SubmitResultsScreen
+      try {
+        await this.$magpie.submit();
+      } catch (err) {
+        console.error('Submission failed:', err);
+        this.submitError = err.message;
+      }
+      this.$magpie.nextSlide();
+    },
+    returnToProlific() {
+      if (this.$magpie.mode === 'prolific') window.location = this.completionUrl;
+    },
     finish() {
       writeFinished();
       this.$magpie.nextScreen();
